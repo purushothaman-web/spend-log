@@ -1,0 +1,98 @@
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/assets/fonts/Manrope-400.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('/assets/fonts/Manrope-500.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('/assets/fonts/Manrope-600.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/assets/fonts/Manrope-700.ttf') format('truetype');
+}
+
+:root {
+  --sl-primary: #00745B;
+  --sl-primary-hover: #005F4A;
+  --sl-accent: #29C491;
+  --sl-ink: #123D34;
+  --sl-secondary: #586D67;
+  --sl-canvas: #F4F9F6;
+  --sl-surface: #FFFFFF;
+  --sl-active-surface: #E5F7EF;
+  --sl-border: #DFE8E4;
+  --sl-warning: #B45309;
+  --sl-warning-bg: #FEF3C7;
+  --sl-danger: #B91C1C;
+  --sl-danger-bg: #FEE2E2;
+  --sl-radius-card: 18px;
+  --sl-radius-control: 12px;
+  --sl-rail-width: 215px;
+  --sl-header-height: 84px;
+}
+
+html,
+body {
+  background-color: var(--sl-canvas);
+  color: var(--sl-ink);
+  font-family: 'Manrope', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 12px;
+  z-index: 100;
+  background: var(--sl-primary);
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
