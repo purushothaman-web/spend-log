@@ -1,0 +1,60 @@
+name: Android quality checks
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'backend/src/routes/v1/**'
+      - 'packages/**'
+      - 'docs/fixtures/**'
+      - '.github/workflows/android.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'backend/src/routes/v1/**'
+      - 'packages/**'
+      - 'docs/fixtures/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+      - name: Ensure Android SDK packages are available
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+      - name: Build debug APK, run JVM tests and lint
+        run: bash ./gradlew --no-daemon --console=plain assembleDebug testDebugUnitTest lintDebug
+      - name: Verify test results
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          suites = [ET.parse(f).getroot() for f in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')]
+          count = sum(int(s.get('tests', 0)) for s in suites)
+          if not count or any(int(s.get(k, 0)) for s in suites for k in ('failures', 'errors', 'skipped')):
+              raise SystemExit("Missing, skipped or unsuccessful Android tests")
+          print(f"{count} Android tests passed")
+          PY
