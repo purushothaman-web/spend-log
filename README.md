@@ -1,6 +1,8 @@
 # SpendLog
 
-Personal finance tracking, budgeting, forecasting, and planning application built with **React**, **Vite**, **TypeScript**, **Node.js**, **Express**, and **MongoDB**.
+Track expenses, plan around payday and review spending across Android and the web. SpendLog uses Kotlin and Jetpack Compose on Android, React and TypeScript on the web, and a shared Express and MongoDB API.
+
+[Open SpendLog Web](https://spendlog-web.vercel.app/) · [Android guide](docs/android/README.md) · [GitHub Releases](https://github.com/purushothaman-web/spend-log/releases)
 
 ---
 
@@ -10,11 +12,17 @@ SpendLog helps individuals record daily income, expenses, transfers, and split c
 
 - **Branding**: SpendLog 04A Ribbon, local `Manrope` typography, light theme only.
 - **Deployment**: Single Vercel project (`spendlog-web`) serving the static React frontend and Express serverless API (`/api/v1/*`) backed by MongoDB Atlas (`spendlog-db`).
-- **Android App**: **PLANNED / NOT STARTED** — native Kotlin + Jetpack Compose planning documents are preserved in [docs/android/README.md](docs/android/README.md).
+- Android 10+ uses a signed APK. Version 1.0.0 is a local release candidate pending publication. See [installation and update instructions](docs/android/RELEASE.md).
+
+## Android
+
+Sign in with your SpendLog account. Add an expense, review suggested entries from Google Pay or PhonePe, or capture a receipt. Supported edits queue on the device while offline. Check Sync Center before switching devices.
+
+The Android client imports CSV statements. Receipt photos stay on the device and are excluded from portable backups. [See the interface prototype](docs/android/reference/SpendLog-Android.html) or [build the app locally](docs/android/SETUP.md).
 
 ---
 
-## Implemented Features
+## Web and API features
 
 - **Accounts & Ledger**: Bank, cash, credit card, and wallet accounts; income, expenses, own-transfers, refunds, reimbursements, splits, soft delete with undo, revision history, and idempotency keys.
 - **Imports, Rules & Receipts**: CSV/XLSX/PDF statement import preview, duplicate detection, batch rollback, per-user merchant rules, and private MongoDB-backed receipt attachments (`<= 2 MB`).
@@ -46,7 +54,8 @@ spend-log/
 │   └── finance/             # Shared deterministic minor-unit financial engine
 ├── scripts/                 # Deployment and documentation verification scripts
 ├── tests/                   # End-to-end acceptance test suites
-├── docs/                    # Production documentation and future Android planning
+├── android/                 # Native app, Gradle wrapper, tests and Room schemas
+├── docs/                    # Product, API and Android guides
 ├── .github/workflows/       # GitHub Actions CI quality gate
 ├── vercel.json              # Vercel build, region (bom1), headers, and rewrites
 └── package.json             # Root workspace scripts and Node.js 24.x engine
@@ -102,4 +111,5 @@ npm run verify:docs
 - [Testing](docs/TESTING.md)
 - [Design System](docs/DESIGN-SYSTEM.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Future Android Plan (PLANNED / NOT STARTED)](docs/android/README.md)
+- [Android client](docs/android/README.md)
+- [Android signing and releases](docs/android/RELEASE.md)

@@ -4,7 +4,6 @@ Status legend:
 - **Implemented**: Built in `client/src`, `backend/src`, and `packages/*`, and covered by local tests.
 - **Implemented (Config Pending)**: Code is complete; requires Vercel/external environment configuration in production.
 - **Partially Implemented**: Server or client slice exists; remaining UI/integration is pending.
-- **Planned / Not Started**: Documented for future work; no implementation exists yet.
 
 | Area | Feature | Status | Notes |
 | :--- | :--- | :--- | :--- |
@@ -22,4 +21,4 @@ Status legend:
 | Data & Sync | AES-256-GCM encrypted backup export/restore preview, selective workspace wipe, sync bootstrap/push/pull endpoints, notification preferences | Implemented | `backups.ts`, `sync.ts`, `notifications.ts` |
 | Demo Mode | Resettable isolated interactive demo workspace | Implemented | `demo.ts`, `DemoSettingsPage.tsx` |
 | Admin / Superadmin | Platform admin roles and UI | Removed | Intentionally removed; personal finance only |
-| Native Android | Kotlin + Jetpack Compose offline-first mobile app & APK | Planned / Not Started | See [android/README.md](android/README.md) |
+| Native Android | Kotlin, Compose, encrypted Room and offline queue | Implemented | [Android capabilities and limitations](android/README.md) |

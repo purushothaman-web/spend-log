@@ -23,6 +23,6 @@ SpendLog is a monorepo personal finance web application deployed to a single Ver
 
 `backend/src/db/mongo.ts` caches both the Mongoose instance and any in-flight connection promise on `globalThis.__spendlogMongoose` (`maxPoolSize: 5`, `minPoolSize: 0`, `serverSelectionTimeoutMS: 9000`, `dbName: 'spendlog'`). Failed connection attempts reset the cached promise so subsequent invocations can recover.
 
-## Future Android Integration
+## Android client
 
-The planned native Kotlin + Jetpack Compose Android client (**NOT STARTED**) will consume the same `/api/v1/*` REST API and `/api/v1/sync/{bootstrap,push,pull}` endpoints.
+The [Android client](android/README.md) reads encrypted Room data, queues supported changes, and uses WorkManager to synchronize through the shared Express API. The Web and Android clients use the same account and workspace IDs. Android builds and signing run separately from Vercel.

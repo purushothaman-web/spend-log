@@ -18,6 +18,11 @@ function fail(label, detail = '') {
 }
 
 const requiredDocs = [
+  'docs/android/SETUP.md',
+  'docs/android/RELEASE.md',
+  'docs/android/reference/SpendLog-Android.html',
+  'docs/android/ACCEPTANCE.md',
+  'docs/android/IMPLEMENTATION-STATUS.md',
   'README.md',
   'docs/README.md',
   'docs/ARCHITECTURE.md',
@@ -123,12 +128,14 @@ for (const obsolete of ['docs/2027-final', 'docs/archive-before-spendlog-04a']) 
   }
 }
 
-// Ensure Android planning docs clearly mark PLANNED / NOT STARTED
+// Ensure Android implementation and status tracker exist and do not claim NOT STARTED
 const androidReadme = fs.readFileSync(path.join(rootDir, 'docs/android/README.md'), 'utf8');
-if (/PLANNED\s*\/\s*NOT STARTED/i.test(androidReadme)) {
-  pass('Android documentation clearly labeled PLANNED / NOT STARTED');
+const androidGradle = path.join(rootDir, 'android/app/build.gradle.kts');
+const androidStatus = path.join(rootDir, 'docs/android/IMPLEMENTATION-STATUS.md');
+if (fs.existsSync(androidGradle) && fs.existsSync(androidStatus) && !/PLANNED\s*\/\s*NOT STARTED/i.test(androidReadme)) {
+  pass('Android implementation & status documentation verified');
 } else {
-  fail('docs/android/README.md missing PLANNED / NOT STARTED label');
+  fail('Android implementation or docs/android/README.md status out of sync');
 }
 
 console.log(`\nSummary: ${failures} failure(s).`);
