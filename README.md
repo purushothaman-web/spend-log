@@ -1,152 +1,105 @@
-# 💸 Spend Log
+# SpendLog
 
-
-
-_Track every penny, grow your savings._
-
-Spend Log is a modern, full-stack web app for managing your daily expenses and income. Built with **React** (frontend) and **Node.js/Express + MongoDB** (backend), it features secure authentication, persistent storage, and a beautiful, responsive UI.
+Personal finance tracking, budgeting, forecasting, and planning application built with **React**, **Vite**, **TypeScript**, **Node.js**, **Express**, and **MongoDB**.
 
 ---
 
-## 🎬 Live Demo
+## Overview
 
-![Spend Log Demo](./screencapture.gif)
+SpendLog helps individuals record daily income, expenses, transfers, and split costs with exact minor-unit (`BigInt`) arithmetic, track accounts and net worth, manage budgets, goals, and recurring bills, and run deterministic cash-flow forecasts without external AI dependencies.
 
----
-
-## ✨ Features
-
-- 🔐 **Authentication:** Register, login, email verification, and password reset
-- 💸 **Expense & Income Tracking:** Add, edit, and delete entries
-- 🔎 **Smart Filters:** Filter and search by category, date, or name
-- 📊 **Visual Reports:** Pie, bar, and trend charts with Chart.js
-- 🎯 **Budgeting:** Set and visualize a monthly budget
-- 📤 **Export:** Download your data as CSV or PDF
-- 🌙 **Dark Mode:** Beautiful, accessible design for day or night
-- 🛡️ **Security:** JWT authentication, password hashing, rate limiting, and more
+- **Branding**: SpendLog 04A Ribbon, local `Manrope` typography, light theme only.
+- **Deployment**: Single Vercel project (`spendlog-web`) serving the static React frontend and Express serverless API (`/api/v1/*`) backed by MongoDB Atlas (`spendlog-db`).
+- **Android App**: **PLANNED / NOT STARTED** — native Kotlin + Jetpack Compose planning documents are preserved in [docs/android/README.md](docs/android/README.md).
 
 ---
 
-## 🛠️ Tech Stack
+## Implemented Features
 
-- **Frontend:** React, Tailwind CSS, Chart.js
-- **Backend:** Node.js, Express, MongoDB (Mongoose)
-- **Security:** JWT, bcrypt, helmet, express-rate-limit, xss-clean
-- **Docs:** Swagger (API docs at `/api-docs`)
+- **Accounts & Ledger**: Bank, cash, credit card, and wallet accounts; income, expenses, own-transfers, refunds, reimbursements, splits, soft delete with undo, revision history, and idempotency keys.
+- **Imports, Rules & Receipts**: CSV/XLSX/PDF statement import preview, duplicate detection, batch rollback, per-user merchant rules, and private MongoDB-backed receipt attachments (`<= 2 MB`).
+- **People & Net Worth**: Friend split balances, partial settlements (over-settlement rejected), and manual asset/investment valuation snapshots.
+- **Planning**: Weekly/monthly/category/rollover budgets, prioritized savings goals, recurring schedules (`confirm`, `skip`, `pause`, `reschedule`, `cancel`), loan amortization, challenges, and versioned cycle close/reopen.
+- **Insights & Deterministic Assistant**: Multi-horizon forecasts, what-if scenarios, category reports, calendar view, health score, financial inbox, and deterministic intent-based assistant.
+- **Security & Data**: JWT access tokens + `HttpOnly` refresh cookies, TOTP 2FA with recovery codes, active session revocation, AES-256-GCM encrypted backup export, and self-service account deletion. *(Email verification and password reset require production SMTP environment variables; server-side Google ID token verification is implemented while client-side Google Sign-In UI is pending.)*
 
 ---
 
-## 📁 Project Structure
+## Tech Stack
 
-```
-├── backend/         # Express API & MongoDB models
-│   ├── routes/
-│   ├── models/
-│   ├── middleware/
-│   └── server.js
-├── client/          # React frontend
-│   ├── src/
-│   └── public/
-├── assets/          # Images, screenshots
-├── screencapture.gif # Demo animation
-├── .gitignore
-├── README.md
-└── ...
+- **Frontend**: React 18, Vite 6, TypeScript, Tailwind CSS, Chart.js, jsPDF, SheetJS (`xlsx`), PapaParse, `pdfjs-dist`
+- **Backend**: Node.js 24, Express 4, TypeScript, Mongoose 8, Zod, Nodemailer, `otpauth`, `google-auth-library`
+- **Shared Packages**: `@spendlog/contracts`, `@spendlog/finance`
+- **Hosting & CI**: Vercel (`client/dist` + `api/index.js`), MongoDB Atlas (`spendlog`), GitHub Actions
+
+---
+
+## Repository Structure
+
+```text
+spend-log/
+├── api/                     # Vercel serverless entry point (api/index.js)
+├── backend/                 # Express API, Mongoose models, migrations, integration tests
+├── client/                  # React + Vite + TypeScript frontend
+├── packages/
+│   ├── contracts/           # Shared TypeScript DTOs and error contracts
+│   └── finance/             # Shared deterministic minor-unit financial engine
+├── scripts/                 # Deployment and documentation verification scripts
+├── tests/                   # End-to-end acceptance test suites
+├── docs/                    # Production documentation and future Android planning
+├── .github/workflows/       # GitHub Actions CI quality gate
+├── vercel.json              # Vercel build, region (bom1), headers, and rewrites
+└── package.json             # Root workspace scripts and Node.js 24.x engine
 ```
 
 ---
 
-## 🚀 Getting Started
+## Local Setup
 
-### 1. **Clone the repository**
+### Prerequisites
+- Node.js `24.x`
+- MongoDB (local instance or Atlas dev database)
+
+### 1. Install dependencies
 ```bash
-git clone https://github.com/purushothaman-web/spend-log.git
-cd spend-log
+npm ci
+npm --prefix backend ci
+npm --prefix client ci
 ```
 
-### 2. **Set up environment variables**
+### 2. Configure environment variables
+- Copy `backend/.env.example` to `backend/.env` and set `MONGODB_URI`, `JWT_SECRET`, and `JWT_REFRESH_SECRET`.
+- Copy `client/.env.example` to `client/.env` (leave `VITE_API_BASE_URL` empty to use Vite's `/api` proxy).
 
-#### Backend
-1. Go to the `backend/` directory.
-2. Copy `.env.example` to `.env`.
-   ```bash
-   cd backend
-   cp .env.example .env
-   ```
-3. Open `.env` and fill in your values (MongoDB URI, JWT secrets, Email settings).
-
-#### Client
-1. Go to the `client/` directory.
-2. Copy `.env.example` to `.env`.
-   ```bash
-   cd ../client
-   cp .env.example .env
-   ```
-3. Update `REACT_APP_API_URL` if your backend is running on a different port (default is 5000).
-
----
-
-### 3. **Install dependencies**
+### 3. Build & run locally
 ```bash
-# Install backend dependencies
-cd ../backend
-npm install
-
-# Install client dependencies
-cd ../client
-npm install
+npm run build
+npm --prefix backend start
+npm --prefix client run dev
 ```
 
----
-
-### 4. **Run the application**
-
-#### Run Backend
+### 4. Verification commands
 ```bash
-cd backend
-npm start
-# or for development with auto-reload:
-# npm run dev
+npm run lint
+npm run typecheck
+npm run test:unit
+npm run verify:deployment
+npm run verify:docs
 ```
 
-#### Run Frontend
-```bash
-cd client
-npm start
-```
-
-- **Frontend:** http://localhost:3000
-- **Backend API:** http://localhost:5000
-- **Swagger Docs:** http://localhost:5000/api-docs
-
 ---
 
-## 🌐 Deployment
-- **Frontend:** Deploy to [Netlify](https://netlify.com) or [Vercel](https://vercel.com)
-- **Backend:** Deploy to [Render](https://render.com), [Railway](https://railway.app), or [Heroku](https://heroku.com)
-- **MongoDB:** Use [MongoDB Atlas](https://www.mongodb.com/atlas) (free tier)
-- **Set environment variables** in your host’s dashboard (never commit secrets)
+## Documentation
 
----
-
-## 🔒 Security & Best Practices
-- `.gitignore` protects `.env`, `node_modules`, and build files
-- Use strong passwords for your database and email
-- Update dependencies regularly
-- Never share your MongoDB URI or secrets publicly
-
----
-
-## 📝 API Documentation
-- Swagger UI available at: `http://localhost:5000/api-docs`
-
----
-
-## 🧑‍💻 Contributing
-
-Contributions are welcome! Please open an issue or pull request for bug fixes, features, or suggestions.
-
----
-
-## 🙋‍♂️ Need Help?
-Open an issue or discussion on the repository!
+- [Documentation Index](docs/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Features](docs/FEATURES.md)
+- [Financial Logic](docs/FINANCIAL-LOGIC.md)
+- [API Reference](docs/API.md)
+- [Database](docs/DATABASE.md)
+- [Authentication & Security](docs/AUTHENTICATION.md)
+- [Deployment Guide (GitHub + Vercel)](docs/DEPLOYMENT.md)
+- [Testing](docs/TESTING.md)
+- [Design System](docs/DESIGN-SYSTEM.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Future Android Plan (PLANNED / NOT STARTED)](docs/android/README.md)
