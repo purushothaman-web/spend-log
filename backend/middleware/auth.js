@@ -1,5 +1,4 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
 
 const auth = function (req, res, next) {
   const authHeader = req.headers['authorization'];
@@ -14,14 +13,4 @@ const auth = function (req, res, next) {
   }
 };
 
-const isAdmin = async (req, res, next) => {
-  try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.isAdmin) return res.status(403).json({ message: 'Admin access required' });
-    next();
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-};
-
-module.exports = { auth, isAdmin }; 
+module.exports = { auth };

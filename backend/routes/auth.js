@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
-const { auth, isAdmin } = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 const { body, validationResult } = require('express-validator');
@@ -165,7 +165,7 @@ router.post('/login', [
     });
 
     console.log('Login successful for user:', email);
-    res.json({ token: accessToken, email: user.email, avatar: user.avatar, isAdmin: user.isAdmin });
+    res.json({ token: accessToken, email: user.email, avatar: user.avatar });
   } catch (err) {
     console.error('Login error:', err);
     console.error('Error stack:', err.stack);
@@ -436,37 +436,4 @@ router.delete('/delete-account', auth, async (req, res) => {
   }
 });
 
-// Admin: List users
-router.get('/admin/users', auth, isAdmin, async (req, res) => {
-  try {
-    const users = await User.find({}, '-password -refreshTokens');
-    res.json(users);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-// Admin: Delete user
-router.delete('/admin/users/:id', auth, isAdmin, async (req, res) => {
-  try {
-    await User.findByIdAndDelete(req.params.id);
-    await require('../models/Expense').deleteMany({ user: req.params.id });
-    await require('../models/Income').deleteMany({ user: req.params.id });
-    res.json({ message: 'User and data deleted.' });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-// Admin: App stats
-router.get('/admin/stats', auth, isAdmin, async (req, res) => {
-  try {
-    const userCount = await User.countDocuments();
-    const verifiedCount = await User.countDocuments({ isVerified: true });
-    const expenseCount = await require('../models/Expense').countDocuments();
-    const incomeCount = await require('../models/Income').countDocuments();
-    res.json({ userCount, verifiedCount, expenseCount, incomeCount });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-module.exports = router; 
+module.exports = router;
