@@ -1,0 +1,112 @@
+{
+  "currency": "INR",
+  "scale": 2,
+  "cases": [
+    {
+      "id": "decimal",
+      "input": [
+        "0.10",
+        "0.20"
+      ],
+      "sumMinor": "30"
+    },
+    {
+      "id": "allowance",
+      "liquidMinor": "4850000",
+      "dueMinor": "1500000",
+      "reserveMinor": "1000000",
+      "days": 20,
+      "expectedMinor": "117500"
+    },
+    {
+      "id": "shortfall",
+      "liquidMinor": "10000",
+      "dueMinor": "12000",
+      "reserveMinor": "0",
+      "days": 1,
+      "expectedMinor": "0",
+      "shortageMinor": "2000"
+    },
+    {
+      "id": "transfer",
+      "openingMinor": [
+        "100000",
+        "20000"
+      ],
+      "transferMinor": "30000",
+      "closingMinor": [
+        "70000",
+        "50000"
+      ],
+      "spendMinor": "0"
+    },
+    {
+      "id": "split",
+      "amountMinor": "10000",
+      "participants": 3,
+      "remainderTo": "payer",
+      "sharesMinor": [
+        "3334",
+        "3333",
+        "3333"
+      ],
+      "receivableMinor": "6666"
+    },
+    {
+      "id": "card",
+      "purchaseMinor": "680000",
+      "paymentMinor": "680000",
+      "spendMinor": "680000",
+      "closingDebtMinor": "0"
+    },
+    {
+      "id": "schedule",
+      "anchor": "2027-01-31",
+      "expected": [
+        "2027-02-28",
+        "2027-03-31"
+      ]
+    },
+    {
+      "id": "leap",
+      "anchor": "2028-01-31",
+      "expected": [
+        "2028-02-29",
+        "2028-03-31"
+      ]
+    },
+    {
+      "id": "loan",
+      "principalMinor": "120000",
+      "months": 12,
+      "annualRate": 0,
+      "paymentMinor": "10000"
+    },
+    {
+      "id": "what-if",
+      "openingMinor": "4850000",
+      "datedFlowsMinor": [
+        "-100000",
+        "-1200000",
+        "-200000",
+        "7500000"
+      ],
+      "extraAfterIndex": 1,
+      "purchaseMinor": "1200000",
+      "baselineCloseMinor": "10850000",
+      "scenarioCloseMinor": "9650000",
+      "minimumMinor": "2150000"
+    },
+    {
+      "id": "retry",
+      "operations": [
+        "a",
+        "a",
+        "b"
+      ],
+      "amountEachMinor": "500",
+      "expectedRows": 2,
+      "expectedDebitMinor": "1000"
+    }
+  ]
+}
