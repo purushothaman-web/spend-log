@@ -1,0 +1,17 @@
+.git
+.github
+docs
+tests
+scripts
+screencapture.gif
+*.md
+*.tsbuildinfo
+coverage
+.env
+.env.*
+!.env.example
+backend/.env
+client/.env
+.vscode
+.idea
+*.log

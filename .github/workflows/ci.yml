@@ -1,0 +1,63 @@
+name: SpendLog Quality Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+            client/package-lock.json
+
+      - name: Install root and workspace dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Build shared contracts and finance packages
+        run: npm --workspace=packages/contracts run build && npm --workspace=packages/finance run build
+
+      - name: Run lint checks
+        run: npm run lint
+
+      - name: Run TypeScript checks
+        run: npm run typecheck
+
+      - name: Run production build
+        run: npm run build
+
+      - name: Run unit, backend, and migration tests
+        run: npm run test:unit
+
+      - name: Run deployment readiness verification
+        run: npm run verify:deployment
+
+      - name: Run documentation verification
+        run: npm run verify:docs
