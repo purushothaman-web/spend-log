@@ -7,8 +7,11 @@ backend/node_modules/
 
 # Build output
 client/build/
+client/dist/
 backend/build/
-dist/
+backend/dist/
+packages/*/dist/
+*.tsbuildinfo
 
 # Logs
 npm-debug.log*
@@ -23,10 +26,19 @@ Thumbs.db
 
 # Environment variables and secrets
 .env
-#.env.*
-#!.env.example
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
 client/.env
+client/.env.*
+!client/.env.example
+
+# Vercel & local data
+.vercel/
+uploads/
+backups/
 
 # Misc
 *.local

@@ -1,0 +1,27 @@
+{
+  "name": "spend-log-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "verify:docs": "node scripts/verify-docs.mjs",
+    "verify:deployment": "node scripts/verify-deployment.mjs",
+    "typecheck": "npm --workspace=packages/contracts run typecheck && npm --workspace=packages/finance run typecheck && npm --prefix backend run typecheck && npm --prefix client run typecheck",
+    "lint": "npm --workspace=packages/contracts run lint && npm --workspace=packages/finance run lint && npm --prefix backend run lint && npm --prefix client run lint",
+    "build": "npm --workspace=packages/contracts run build && npm --workspace=packages/finance run build && npm --prefix backend run build && npm --prefix client run build",
+    "test:unit": "npm --workspace=packages/finance run test && npm --prefix backend run test"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.29.0",
+    "@typescript-eslint/parser": "^8.29.0",
+    "eslint": "^9.23.0",
+    "playwright": "^1.66.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
