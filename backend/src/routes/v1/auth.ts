@@ -83,6 +83,50 @@ export function createV1AuthRouter(deps: AuthRouterDeps = {}): Router {
     };
   };
 
+  router.get('/providers', (req: AuthenticatedRequest, res) =>
+    sendSuccess(req, res, {
+      googleClientId: process.env.GOOGLE_CLIENT_ID || null,
+      gemini: Boolean(process.env.GEMINI_API_KEY),
+    })
+  );
+
+  async function checkSecondFactor(
+    user: { _id: unknown; email: string; totpEnabled: boolean; totpSecret?: string; recoveryCodeHashes?: string[] },
+    { totpCode, recoveryCode }: { totpCode?: string; recoveryCode?: string },
+    req: AuthenticatedRequest, res: Response
+  ) {
+    if (user.totpEnabled) {
+      if (!totpCode && !recoveryCode) {
+        return sendSuccess(req, res, { requiresTwoFactor: true });
+      }
+      let twoFactorOk = false;
+      if (totpCode && user.totpSecret) {
+        const totp = new OTPAuth.TOTP({
+          issuer: 'SpendLog',
+          label: user.email,
+          secret: OTPAuth.Secret.fromBase32(user.totpSecret),
+        });
+        twoFactorOk = totp.validate({ token: totpCode, window: 1 }) !== null;
+      } else if (recoveryCode && Array.isArray(user.recoveryCodeHashes)) {
+        for (let i = 0; i < user.recoveryCodeHashes.length; i++) {
+          if (await bcrypt.compare(recoveryCode, user.recoveryCodeHashes[i])) {
+            const hash = user.recoveryCodeHashes[i];
+            const result = await User.updateOne(
+              { _id: user._id, recoveryCodeHashes: hash }, { $pull: { recoveryCodeHashes: hash } }
+            );
+            twoFactorOk = result.modifiedCount === 1;
+            break;
+          }
+        }
+      }
+      if (!twoFactorOk) {
+        return sendError(req, res, 401, 'UNAUTHORIZED', 'Invalid verification or recovery code');
+      }
+    }
+
+    return null;
+  }
+
   const verifyGoogle = deps.verifyGoogleIdToken ?? defaultGoogleVerifier;
 
   const issueSessionAndTokens = async (
@@ -264,32 +308,8 @@ export function createV1AuthRouter(deps: AuthRouterDeps = {}): Router {
       return sendError(req, res, 401, 'UNAUTHORIZED', 'Invalid credentials');
     }
 
-    if (user.totpEnabled) {
-      if (!totpCode && !recoveryCode) {
-        return sendSuccess(req, res, { requiresTwoFactor: true });
-      }
-      let twoFactorOk = false;
-      if (totpCode && user.totpSecret) {
-        const totp = new OTPAuth.TOTP({
-          issuer: 'SpendLog',
-          label: user.email,
-          secret: OTPAuth.Secret.fromBase32(user.totpSecret),
-        });
-        twoFactorOk = totp.validate({ token: totpCode, window: 1 }) !== null;
-      } else if (recoveryCode && Array.isArray(user.recoveryCodeHashes)) {
-        for (let i = 0; i < user.recoveryCodeHashes.length; i++) {
-          if (await bcrypt.compare(recoveryCode, user.recoveryCodeHashes[i])) {
-            twoFactorOk = true;
-            user.recoveryCodeHashes.splice(i, 1);
-            await user.save();
-            break;
-          }
-        }
-      }
-      if (!twoFactorOk) {
-        return sendError(req, res, 401, 'UNAUTHORIZED', 'Invalid verification or recovery code');
-      }
-    }
+    const challenge = await checkSecondFactor(user, { totpCode, recoveryCode }, req, res);
+    if (challenge !== null) return challenge;
 
     await ensureDefaultWorkspace(String(user._id));
     const { accessToken } = await issueSessionAndTokens(String(user._id), req, res);
@@ -308,7 +328,7 @@ export function createV1AuthRouter(deps: AuthRouterDeps = {}): Router {
 
   // POST /api/v1/auth/google
   router.post('/google', async (req: AuthenticatedRequest, res: Response) => {
-    const parsed = z.object({ idToken: z.string().min(1) }).safeParse(req.body);
+    const parsed = z.object({ idToken: z.string().min(1), totpCode: z.string().max(12).optional(), recoveryCode: z.string().max(128).optional() }).safeParse(req.body);
     if (!parsed.success) {
       return sendError(req, res, 400, 'VALIDATION_ERROR', 'Google token is required');
     }
@@ -336,6 +356,8 @@ export function createV1AuthRouter(deps: AuthRouterDeps = {}): Router {
           isVerified: true,
         });
       }
+      const challenge = await checkSecondFactor(user, parsed.data, req, res);
+      if (challenge !== null) return challenge;
       await ensureDefaultWorkspace(String(user._id));
       const { accessToken } = await issueSessionAndTokens(String(user._id), req, res);
       await AuditEventModel.create({
@@ -348,13 +370,13 @@ export function createV1AuthRouter(deps: AuthRouterDeps = {}): Router {
         token: accessToken,
         user: sanitizeUser(user.toObject()),
       });
-    } catch (err) {
+    } catch {
       return sendError(
         req,
         res,
         401,
         'UNAUTHORIZED',
-        err instanceof Error ? err.message : 'Google authentication failed'
+        'Google authentication failed. Please sign in again.'
       );
     }
   });
@@ -373,6 +395,12 @@ export function createV1AuthRouter(deps: AuthRouterDeps = {}): Router {
       }
       const user = await User.findById(req.userId);
       if (!user) return sendError(req, res, 404, 'NOT_FOUND', 'User not found');
+      if (!profile.emailVerified || user.email !== profile.email.toLowerCase() || !user.isVerified) {
+        return sendError(req, res, 403, 'FORBIDDEN', 'Choose the verified Google account matching your SpendLog email.');
+      }
+      if (user.googleSub && user.googleSub !== profile.sub) {
+        return sendError(req, res, 409, 'RULE_VIOLATION', 'Unlink the current Google account first.');
+      }
       user.googleSub = profile.sub;
       await user.save();
       await AuditEventModel.create({
@@ -382,13 +410,13 @@ export function createV1AuthRouter(deps: AuthRouterDeps = {}): Router {
         ipMasked: maskIp(req.ip),
       });
       return sendSuccess(req, res, { user: sanitizeUser(user.toObject()) });
-    } catch (err) {
+    } catch {
       return sendError(
         req,
         res,
         401,
         'UNAUTHORIZED',
-        err instanceof Error ? err.message : 'Google linking failed'
+        'Google linking failed. Please try again.'
       );
     }
   });

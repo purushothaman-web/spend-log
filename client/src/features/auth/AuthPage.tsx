@@ -1,3 +1,4 @@
+import { GoogleButton } from './GoogleButton';
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ShieldCheck, MailCheck, AlertCircle, ArrowLeft } from 'lucide-react';
@@ -10,7 +11,7 @@ export function AuthPage({ modeOverride }: { modeOverride?: AuthMode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { token } = useParams<{ token: string }>();
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
 
   const derivedMode: AuthMode =
     modeOverride ??
@@ -29,6 +30,7 @@ export function AuthPage({ modeOverride }: { modeOverride?: AuthMode }) {
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
+  const [googleToken, setGoogleToken] = useState('');
   const [needs2fa, setNeeds2fa] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +39,10 @@ export function AuthPage({ modeOverride }: { modeOverride?: AuthMode }) {
 
   React.useEffect(() => {
     setError(null);
+    setGoogleToken('');
+    setNeeds2fa(false);
+    setTotpCode('');
+    setRecoveryCode('');
     setNotice(null);
     if (derivedMode === 'verify' && token) {
       setVerifyState('pending');
@@ -52,8 +58,29 @@ export function AuthPage({ modeOverride }: { modeOverride?: AuthMode }) {
     }
   }, [derivedMode, token]);
 
+  const handleGoogle = async (token: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const complete = await loginWithGoogle(token, googleToken ? {
+        totpCode: totpCode.trim() || undefined, recoveryCode: recoveryCode.trim() || undefined,
+      } : undefined);
+      if (complete) navigate('/', { replace: true });
+      else {
+        setGoogleToken(token);
+        setNeeds2fa(true);
+        setNotice('Enter your authenticator code or a recovery code.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed');
+    } finally { setBusy(false); }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (googleToken) return handleGoogle(googleToken);
     setBusy(true);
     setError(null);
     try {
@@ -200,8 +227,12 @@ export function AuthPage({ modeOverride }: { modeOverride?: AuthMode }) {
           </div>
         )}
 
-        {derivedMode === 'login' && (
+        {(derivedMode === 'login' || derivedMode === 'register') && !needs2fa && !busy && (
+          <GoogleButton onToken={handleGoogle} />
+        )}
+        {(derivedMode === 'login' || googleToken) && (
           <form onSubmit={handleLogin} className="space-y-4">
+            {!googleToken && <>
             <div>
               <label htmlFor="login-email" className="block text-[13px] font-semibold text-[#123D34] mb-1.5">
                 Email address
@@ -231,6 +262,7 @@ export function AuthPage({ modeOverride }: { modeOverride?: AuthMode }) {
               />
             </div>
 
+            </>}
             {needs2fa && (
               <div className="p-3.5 rounded-[12px] bg-[#F4F9F6] border border-[#DFE8E4] space-y-3">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-[#123D34]">
@@ -265,15 +297,20 @@ export function AuthPage({ modeOverride }: { modeOverride?: AuthMode }) {
               {busy ? 'Signing in...' : 'Sign in'}
             </button>
 
-            <div className="flex items-center justify-between text-[13px] pt-1">
+            {googleToken ? (
+              <button type="button" disabled={busy} className="text-sm text-[#00745B]" onClick={() => {
+                setGoogleToken(''); setNeeds2fa(false); setError(null); setNotice(null);
+                setTotpCode(''); setRecoveryCode('');
+              }}>Cancel Google sign-in</button>
+            ) : <div className="flex items-center justify-between text-[13px] pt-1">
               <Link to="/forgot-password" className="text-[#00745B] font-semibold hover:underline">
                 Forgot password?
               </Link>
-            </div>
+            </div>}
           </form>
         )}
 
-        {derivedMode === 'register' && (
+        {!googleToken && derivedMode === 'register' && (
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
               <label htmlFor="reg-name" className="block text-[13px] font-semibold text-[#123D34] mb-1.5">

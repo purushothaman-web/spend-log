@@ -141,11 +141,13 @@ Do **not** delete or recreate the `spendlog-web` Vercel project. Follow these st
    - Configure a transactional SMTP provider (e.g., Resend SMTP, Brevo, Postmark, or Gmail App Password) in **Vercel → Settings → Environment Variables** for **Production**, then redeploy.
    - Without SMTP configured, registration, email verification resend, and password reset return `503` instead of silently creating unverified accounts.
 2. **Google OAuth (`GOOGLE_CLIENT_ID`)**:
-   - `backend/src/routes/v1/auth.ts` verifies Google ID tokens using `OAuth2Client` and `GOOGLE_CLIENT_ID`. If `GOOGLE_CLIENT_ID` is unset, `POST /api/v1/auth/google` returns `401` (`Google sign-in is not configured on this server`).
+   - Create a Web application OAuth client in Google Cloud. Set GOOGLE_CLIENT_ID in Vercel Production. The browser fetches the public ID at runtime. No OAuth client secret is needed.
    - Add `https://spendlog-web.vercel.app` (and any custom domain) to Authorized JavaScript Origins in Google Cloud Console.
-   - Note: `client/src/context/AuthContext.tsx` exposes `loginWithGoogle(idToken)`, but a client-side Google Sign-In button UI is not currently rendered in `AuthPage.tsx`.
+   - For local use authorize http://localhost:5173 separately. After deployment, test sign-in and registration. Existing password accounts link their matching Google email in Settings → Security. Two-factor protection applies to both methods.
 3. **AI Assistant**:
-   - `backend/src/routes/v1/assistant.ts` uses deterministic intent classification from `@spendlog/finance`. **No external AI or Gemini API key is required.**
+   - Set GEMINI_API_KEY as a sensitive Production variable using a dedicated key from Google AI Studio restricted to the Gemini API. Never prefix it with VITE_. GEMINI_MODEL defaults to gemini-3.1-flash-lite. Review provider terms and quota before enabling.
+   - Redeploy after configuring either integration. Without a key the assistant still calculates the answer. Each opt-in request sends a fixed educational topic only. Questions, balances and individual transactions stay in SpendLog. A four-second timeout or unusable response leaves the ledger result intact.
+   - Verify the public GET /api/v1/auth/providers response includes only the public Google client ID and Gemini availability flag. Verify both provider flows using authorized test accounts.
 
 ---
 

@@ -21,7 +21,7 @@ SpendLog helps individuals record daily income, expenses, transfers, and split c
 - **People & Net Worth**: Friend split balances, partial settlements (over-settlement rejected), and manual asset/investment valuation snapshots.
 - **Planning**: Weekly/monthly/category/rollover budgets, prioritized savings goals, recurring schedules (`confirm`, `skip`, `pause`, `reschedule`, `cancel`), loan amortization, challenges, and versioned cycle close/reopen.
 - **Insights & Deterministic Assistant**: Multi-horizon forecasts, what-if scenarios, category reports, calendar view, health score, financial inbox, and deterministic intent-based assistant.
-- **Security & Data**: JWT access tokens + `HttpOnly` refresh cookies, TOTP 2FA with recovery codes, active session revocation, AES-256-GCM encrypted backup export, and self-service account deletion. *(Email verification and password reset require production SMTP environment variables; server-side Google ID token verification is implemented while client-side Google Sign-In UI is pending.)*
+- **Security & Data**: JWT access tokens + `HttpOnly` refresh cookies, TOTP 2FA with recovery codes, active session revocation, AES-256-GCM encrypted backup export, and self-service account deletion. *(Email verification and password reset require production SMTP environment variables; set GOOGLE_CLIENT_ID for Google Sign-In and GEMINI_API_KEY for optional educational explanations. See [provider setup](docs/DEPLOYMENT.md).)*
 
 ---
 

@@ -1,3 +1,5 @@
+import { useAuth, type AuthUser } from '../../context/AuthContext';
+import { GoogleButton } from '../auth/GoogleButton';
 import { useEffect, useState } from 'react';
 import { Monitor, Trash2 } from 'lucide-react';
 import { Shell } from '../../app/Shell';
@@ -12,6 +14,23 @@ interface SessionRow {
 }
 
 export function SecuritySettingsPage() {
+  const { user, setUser } = useAuth();
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function updateGoogle(idToken?: string) {
+    if (busy || (!idToken && !window.confirm('Remove Google sign-in and keep using your password?'))) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await apiRequest<{ user: AuthUser }>('/api/v1/auth/google/' + (idToken ? 'link' : 'unlink'), {
+        method: 'POST', body: JSON.stringify({ idToken }),
+      });
+      setUser(result.user);
+      setMessage(idToken ? 'Google sign-in linked.' : 'Google sign-in removed.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not update Google sign-in.');
+    } finally { setBusy(false); }
+  }
   const [sessions, setSessions] = useState<SessionRow[]>([]);
 
   const loadSessions = async () => {
@@ -31,6 +50,16 @@ export function SecuritySettingsPage() {
   return (
     <Shell title="Security" subtitle="Active devices, session revocation, and protection">
       <SettingsNav />
+      <section className="bg-white rounded-[18px] border border-[#DFE8E4] p-6 space-y-3 max-w-[760px] mb-5 text-sm">
+        <h2 className="text-[19px] font-bold">Google sign-in</h2>
+        {busy ? 'Updating…' : user?.hasGoogleLinked ? (
+          <div>Connected · {user.email}
+            {user.hasPassword ? <button className="ml-3 font-semibold text-[#B91C1C]" onClick={() => updateGoogle()}>Unlink Google</button>
+              : <p>Set a password before removing Google sign-in.</p>}
+          </div>
+        ) : <GoogleButton link onToken={updateGoogle} />}
+        {message && <p role="status">{message}</p>}
+      </section>
       <section className="bg-white rounded-[18px] border border-[#DFE8E4] p-6 space-y-4 max-w-[760px]">
         <h2 className="text-[19px] font-bold">Active sessions ({sessions.length})</h2>
         <ul className="divide-y divide-[#DFE8E4]">

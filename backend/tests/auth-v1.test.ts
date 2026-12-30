@@ -163,6 +163,24 @@ test('v1 auth lifecycle: register, verify, login, 2FA, Google, workspaces, demo'
     });
     assert.equal(recLogin.status, 200);
 
+    const google = (path: string, idToken: string, recoveryCode?: string) =>
+      fetch(srv.baseUrl + '/api/v1/auth/google' + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(path ? { Authorization: 'Bearer ' + aliceToken } : {}) },
+        body: JSON.stringify({ idToken, recoveryCode }),
+      });
+    assert.equal((await google('', 'link-google-alice')).status, 409);
+    assert.equal((await google('/link', 'valid-google-user')).status, 403);
+    assert.equal((await google('/link', 'link-google-alice')).status, 200);
+    const googleChallenge = await google('', 'link-google-alice');
+    assert.equal(googleChallenge.headers.get('set-cookie'), null);
+    assert.deepEqual((await googleChallenge.json()).data, { requiresTwoFactor: true });
+    assert.equal((await google('', 'link-google-alice', verified2fa.recoveryCodes[0])).status, 401);
+    const googleMfa = await google('', 'link-google-alice', verified2fa.recoveryCodes[1]);
+    assert.ok((await googleMfa.json()).data.token);
+    assert.equal((await google('/unlink', 'unused')).status, 200);
+    assert.equal((await google('', 'link-google-alice')).status, 409);
+
     // 9. Google sign-in creates verified user & isolated workspace
     const gRes = await fetch(`${srv.baseUrl}/api/v1/auth/google`, {
       method: 'POST',

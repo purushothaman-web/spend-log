@@ -22,7 +22,7 @@ interface AuthContextValue {
     password: string,
     twoFactor?: { totpCode?: string; recoveryCode?: string }
   ) => Promise<{ requiresTwoFactor?: boolean }>;
-  loginWithGoogle: (idToken: string) => Promise<void>;
+  loginWithGoogle: (idToken: string, codes?: { totpCode?: string; recoveryCode?: string }) => Promise<boolean>;
   register: (email: string, password: string, name?: string) => Promise<string>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -91,13 +91,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {};
   };
 
-  const loginWithGoogle = async (idToken: string) => {
-    const data = await apiRequest<{ token: string; user: AuthUser }>('/api/v1/auth/google', {
+  const loginWithGoogle = async (idToken: string, codes?: { totpCode?: string; recoveryCode?: string }) => {
+    const data = await apiRequest<{ requiresTwoFactor: true } | { token: string; user: AuthUser }>('/api/v1/auth/google', {
       method: 'POST',
-      body: JSON.stringify({ idToken }),
+      body: JSON.stringify({ idToken, ...codes }),
     });
+    if ('requiresTwoFactor' in data) return false;
     setApiAccessToken(data.token);
     setUser(data.user);
+    return true;
   };
 
   const register = async (email: string, password: string, name?: string) => {

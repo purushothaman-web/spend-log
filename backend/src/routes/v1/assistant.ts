@@ -1,3 +1,4 @@
+import { explainTopic } from '../../services/gemini';
 import { Router, Response } from 'express';
 import { z } from 'zod';
 import { classifyAssistantIntent, formatMoneyDisplay } from '@spendlog/finance';
@@ -13,11 +14,12 @@ export function createV1AssistantRouter(): Router {
   const router = Router();
   router.use(requireAuth);
 
-  // POST /api/v1/assistant/query (deterministic typed intents; zero external AI or dynamic DB queries)
+  // POST /api/v1/assistant/query (ledger calculations remain deterministic)
   router.post('/query', async (req: AuthenticatedRequest, res: Response) => {
     const parsed = z
       .object({
         workspaceId: z.string().min(1),
+        useGemini: z.boolean().optional(),
         question: z.string().trim().min(1).max(300),
       })
       .safeParse(req.body);
@@ -51,6 +53,7 @@ export function createV1AssistantRouter(): Router {
     return sendSuccess(req, res, {
       intent,
       answer,
+      explanation: parsed.data.useGemini ? await explainTopic(intent) : null,
       citedTransactions: txs.slice(0, 5).map((t) => ({
         id: String(t._id),
         merchant: t.merchant,

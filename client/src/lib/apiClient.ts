@@ -75,7 +75,7 @@ export async function apiRequest<T>(
     credentials: 'include',
   });
 
-  if (res.status === 401 && !path.includes('/auth/login') && !path.includes('/auth/refresh')) {
+  if (res.status === 401 && path !== '/api/v1/auth/google' && !path.includes('/auth/login') && !path.includes('/auth/refresh')) {
     const newToken = await refreshAccessTokenSingleFlight();
     if (newToken) {
       headers.set('Authorization', `Bearer ${newToken}`);
