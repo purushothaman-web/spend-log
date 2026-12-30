@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -101,6 +101,15 @@ try {
 for (const pkgName of ['@spendlog/contracts', '@spendlog/finance']) {
   try {
     const resolved = require.resolve(pkgName, { paths: [rootDir] });
+    // Exercise both entry points even on Node versions that can require ESM.
+    execFileSync(process.execPath, [
+      '--no-experimental-require-module', '-e', 'require(process.argv[1])', pkgName,
+    ], { cwd: rootDir, stdio: 'pipe' });
+    const esm = await import(pkgName);
+    const cjs = require(pkgName);
+    if (!Object.keys(esm).length || Object.keys(esm).some(key => !(key in cjs))) {
+      throw new Error('CommonJS and ESM exports differ');
+    }
     pass(`Resolve ${pkgName}`, path.relative(rootDir, resolved));
   } catch (err) {
     fail(`Resolve ${pkgName}`, err instanceof Error ? err.message : String(err));
