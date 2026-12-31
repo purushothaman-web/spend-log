@@ -40,6 +40,26 @@ client/.env.*
 uploads/
 backups/
 
+# Android build & signing secrets
+android/.gradle/
+android/build/
+android/app/build/
+android/.cxx/
+android/local.properties
+android/keystore.properties
+keystore.properties
+*.keystore
+*.jks
+*.apk
+android/release/
+android/.kotlin/
+android/captures/
+*.p12
+*.pfx
+*.apk.sha256
+*.aab
+*.spendlog.json
+
 # Misc
 *.local
 *.sublime-workspace
