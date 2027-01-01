@@ -44,7 +44,9 @@ jobs:
         with:
           validate-wrappers: true
       - name: Ensure Android SDK packages are available
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 build-tools;34.0.0'
       - name: Build debug APK, run JVM tests and lint
         run: bash ./gradlew --no-daemon --console=plain assembleDebug testDebugUnitTest lintDebug
       - name: Verify test results
