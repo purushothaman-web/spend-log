@@ -137,59 +137,37 @@ export function createV1SchedulesRouter(): Router {
       return sendError(req, res, 409, 'CYCLE_CLOSED', 'Cannot post occurrence into a closed cycle');
     }
 
-    const existing = await ScheduleOccurrenceModel.findOne({
+    // On a fresh database the first requests can arrive before the unique
+    // (workspace, schedule, day) index is ready. Never post without that guard.
+    await ScheduleOccurrenceModel.init();
+    const occurrenceKey = {
       workspaceId: schedule.workspaceId,
       scheduleId: schedule._id,
       occurrenceDay: parsed.data.occurrenceDay,
-    });
-    if (existing) {
+    };
+    let occ;
+    try {
+      occ = await ScheduleOccurrenceModel.create({
+        ...occurrenceKey,
+        ownerId: req.userId,
+        status: parsed.data.action === 'skip' ? 'skipped' : 'confirmed',
+      });
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 11000)) throw error;
+      const winner = await ScheduleOccurrenceModel.findOne({ ...occurrenceKey, ownerId: req.userId });
+      if (!winner) throw error;
       return sendSuccess(req, res, {
-        occurrenceDay: existing.occurrenceDay,
-        status: existing.status,
-        transactionId: existing.transactionId ? String(existing.transactionId) : null,
+        occurrenceDay: parsed.data.occurrenceDay,
+        status: winner.status,
+        transactionId: winner.transactionId ? String(winner.transactionId) : null,
         alreadyProcessed: true,
       });
     }
-
-    if (parsed.data.action === 'skip') {
-      try {
-        await ScheduleOccurrenceModel.create({
-          workspaceId: schedule.workspaceId,
-          ownerId: req.userId,
-          scheduleId: schedule._id,
-          occurrenceDay: parsed.data.occurrenceDay,
-          status: 'skipped',
-        });
-      } catch {
-        // Concurrent skip
-      }
+    if (occ.status === 'skipped') {
       return sendSuccess(req, res, { occurrenceDay: parsed.data.occurrenceDay, status: 'skipped', transactionId: null });
     }
 
     const ws = await WorkspaceModel.findById(schedule.workspaceId);
-    let occ;
-    try {
-      occ = await ScheduleOccurrenceModel.create({
-        workspaceId: schedule.workspaceId,
-        ownerId: req.userId,
-        scheduleId: schedule._id,
-        occurrenceDay: parsed.data.occurrenceDay,
-        status: 'confirmed',
-      });
-    } catch {
-      const winner = await ScheduleOccurrenceModel.findOne({
-        workspaceId: schedule.workspaceId,
-        scheduleId: schedule._id,
-        occurrenceDay: parsed.data.occurrenceDay,
-      });
-      return sendSuccess(req, res, {
-        occurrenceDay: parsed.data.occurrenceDay,
-        status: winner?.status ?? 'confirmed',
-        transactionId: winner?.transactionId ? String(winner.transactionId) : null,
-        alreadyProcessed: true,
-      });
-    }
-
     const tx = await LedgerTransactionModel.create({
       workspaceId: schedule.workspaceId,
       ownerId: req.userId,

@@ -89,7 +89,18 @@ test('v1 planning: budgets, allocations, goals, atomic schedules, loans, and ver
         body: JSON.stringify({ occurrenceDay: '2027-01-31', action: 'confirm' }),
       }),
     ]);
-    assert.ok(c1.status === 201 || c2.status === 201);
+    assert.deepEqual([c1.status, c2.status].sort(), [200, 201]);
+    const created = await (c1.status === 201 ? c1 : c2).json() as { data: { transactionId: string } };
+    assert.ok(created.data.transactionId);
+    const replay = await fetch(`${baseUrl}/api/v1/schedules/${schId}/occurrences`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ occurrenceDay: '2027-01-31', action: 'confirm' }),
+    });
+    assert.equal(replay.status, 200);
+    const previous = await replay.json() as { data: { alreadyProcessed: boolean; transactionId: string } };
+    assert.equal(previous.data.alreadyProcessed, true);
+    assert.equal(previous.data.transactionId, created.data.transactionId);
     const txList = await (await fetch(`${baseUrl}/api/v1/transactions?workspaceId=${wsId}`, { headers: h })).json() as { data: { filteredCount: number } };
     assert.equal(txList.data.filteredCount, 1);
 
