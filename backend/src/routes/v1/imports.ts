@@ -13,6 +13,7 @@ import {
   LedgerTransactionModel,
 } from '../../models/v1';
 import { ImportBatchModel, RevisionLogModel } from '../../models/v1/LedgerExtras';
+import { recordSyncChange, serializeSyncTransaction } from '../../services/syncEvents';
 
 export function createV1ImportsRouter(): Router {
   const router = Router();
@@ -176,6 +177,15 @@ export function createV1ImportsRouter(): Router {
         notes: `Import batch ${batch._id}`,
         revision: 1,
       });
+      await recordSyncChange({
+        workspaceId: batch.workspaceId,
+        ownerId: req.userId,
+        entityType: 'transaction',
+        entityId: String(tx._id),
+        operation: 'upsert',
+        revision: 1,
+        payload: serializeSyncTransaction(tx.toObject()),
+      });
       createdIds.push(String(tx._id));
     }
 
@@ -215,6 +225,15 @@ export function createV1ImportsRouter(): Router {
       tx.deletedAt = new Date();
       tx.revision += 1;
       await tx.save();
+      await recordSyncChange({
+        workspaceId: batch.workspaceId,
+        ownerId: req.userId,
+        entityType: 'transaction',
+        entityId: String(tx._id),
+        operation: 'tombstone',
+        revision: tx.revision,
+        payload: { id: String(tx._id), deletedAt: tx.deletedAt.toISOString(), revision: tx.revision },
+      });
       rolledBackCount += 1;
     }
 

@@ -9,6 +9,7 @@ export interface IBudget extends Document {
   limitMinor: string;
   rolloverEnabled: boolean;
   rolloverMinor: string;
+  revision: number;
 }
 
 const BudgetSchema = new Schema<IBudget>(
@@ -21,6 +22,7 @@ const BudgetSchema = new Schema<IBudget>(
     limitMinor: { type: String, required: true },
     rolloverEnabled: { type: Boolean, default: false },
     rolloverMinor: { type: String, default: '0' },
+    revision: { type: Number, default: 1 },
   },
   { timestamps: true }
 );
@@ -60,6 +62,7 @@ export interface IGoal extends Document {
   isEmergencyFund: boolean;
   essentialMonthlyMinor: string;
   protectedReserve: boolean;
+  revision: number;
   contributions: Array<{ amountMinor: string; occurredOn: string; note?: string }>;
 }
 
@@ -75,6 +78,7 @@ const GoalSchema = new Schema<IGoal>(
     isEmergencyFund: { type: Boolean, default: false },
     essentialMonthlyMinor: { type: String, default: '0' },
     protectedReserve: { type: Boolean, default: true },
+    revision: { type: Number, default: 1 },
     contributions: [
       {
         amountMinor: { type: String, required: true },

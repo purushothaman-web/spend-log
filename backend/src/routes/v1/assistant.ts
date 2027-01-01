@@ -29,13 +29,15 @@ export function createV1AssistantRouter(): Router {
     if (!ws) return sendError(req, res, 404, 'NOT_FOUND', 'Workspace not found');
 
     const intent = classifyAssistantIntent(parsed.data.question);
-    const txs = await LedgerTransactionModel.find({
+    const filter = {
       workspaceId: ws._id,
       ownerId: req.userId,
       deletedAt: null,
-    })
-      .sort({ occurredOn: -1 })
-      .limit(100);
+    };
+    const [txs, totalEntries] = await Promise.all([
+      LedgerTransactionModel.find(filter).sort({ occurredOn: -1 }).limit(100),
+      LedgerTransactionModel.countDocuments(filter),
+    ]);
 
     let incomeMinor = 0n;
     let expenseMinor = 0n;
@@ -63,6 +65,9 @@ export function createV1AssistantRouter(): Router {
       })),
       proposedAction: intent === 'draft' ? { type: 'open_composer' } : null,
       currency: ws.currency,
+      sampleSize: txs.length,
+      totalEntries,
+      sampleLimited: totalEntries > txs.length,
     });
   });
 

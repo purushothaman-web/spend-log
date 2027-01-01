@@ -10,6 +10,7 @@ export interface IWorkspace extends Document {
   persona: 'salaried' | 'student' | 'freelance';
   isDemo: boolean;
   revision: number;
+  syncSeq: number;
   migrationKey?: string;
 }
 
@@ -32,6 +33,7 @@ const WorkspaceSchema = new Schema<IWorkspace>(
     },
     isDemo: { type: Boolean, default: false },
     revision: { type: Number, default: 1 },
+    syncSeq: { type: Number, default: 0 },
     migrationKey: { type: String, unique: true, sparse: true },
   },
   { timestamps: true }

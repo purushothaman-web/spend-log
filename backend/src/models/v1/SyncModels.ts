@@ -1,10 +1,12 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export type SyncEntityType = 'transaction' | 'account' | 'budget' | 'goal';
+
 export interface ISyncChange extends Document {
   workspaceId: mongoose.Types.ObjectId;
   ownerId: mongoose.Types.ObjectId;
   seq: number;
-  entityType: 'transaction' | 'account';
+  entityType: SyncEntityType;
   entityId: string;
   operation: 'upsert' | 'tombstone';
   revision: number;
@@ -16,7 +18,11 @@ const SyncChangeSchema = new Schema<ISyncChange>(
     workspaceId: { type: Schema.Types.ObjectId, required: true },
     ownerId: { type: Schema.Types.ObjectId, required: true },
     seq: { type: Number, required: true },
-    entityType: { type: String, enum: ['transaction', 'account'], required: true },
+    entityType: {
+      type: String,
+      enum: ['transaction', 'account', 'budget', 'goal'],
+      required: true,
+    },
     entityId: { type: String, required: true },
     operation: { type: String, enum: ['upsert', 'tombstone'], required: true },
     revision: { type: Number, required: true },
@@ -32,6 +38,7 @@ export interface ISyncOpReceipt extends Document {
   status: 'accepted' | 'rejected' | 'conflict';
   revision: number;
   entityId: string;
+  payloadHash?: string | null;
 }
 
 const SyncOpReceiptSchema = new Schema<ISyncOpReceipt>(
@@ -41,6 +48,7 @@ const SyncOpReceiptSchema = new Schema<ISyncOpReceipt>(
     status: { type: String, enum: ['accepted', 'rejected', 'conflict'], required: true },
     revision: { type: Number, required: true },
     entityId: { type: String, required: true },
+    payloadHash: { type: String, default: null },
   },
   { timestamps: true }
 );

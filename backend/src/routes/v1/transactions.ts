@@ -21,6 +21,7 @@ import {
   SplitShareModel,
 } from '../../models/v1/LedgerExtras';
 import { CycleCloseModel } from '../../models/v1/PlanningModels';
+import { recordSyncChange, serializeSyncTransaction } from '../../services/syncEvents';
 
 export async function isDayInClosedCycle(workspaceId: unknown, occurredOn: string): Promise<boolean> {
   const closed = await CycleCloseModel.findOne({
@@ -296,6 +297,16 @@ export function createV1TransactionsRouter(): Router {
       source: 'web',
     });
 
+    await recordSyncChange({
+      workspaceId: ws._id,
+      ownerId: req.userId,
+      entityType: 'transaction',
+      entityId: String(tx._id),
+      operation: 'upsert',
+      revision: 1,
+      payload: serializeSyncTransaction(tx.toObject()),
+    });
+
     const payload = {
       data: serializeTx(tx.toObject()),
       meta: { requestId: req.requestId ?? 'req-tx', watermark: String(ws.revision) },
@@ -376,6 +387,16 @@ export function createV1TransactionsRouter(): Router {
       source: 'web',
     });
 
+    await recordSyncChange({
+      workspaceId: tx.workspaceId,
+      ownerId: req.userId,
+      entityType: 'transaction',
+      entityId: String(tx._id),
+      operation: 'upsert',
+      revision: tx.revision,
+      payload: serializeSyncTransaction(tx.toObject()),
+    });
+
     return sendSuccess(req, res, serializeTx(tx.toObject()));
   });
 
@@ -426,6 +447,16 @@ export function createV1TransactionsRouter(): Router {
       source: 'web',
     });
 
+    await recordSyncChange({
+      workspaceId: tx.workspaceId,
+      ownerId: req.userId,
+      entityType: 'transaction',
+      entityId: String(tx._id),
+      operation: 'tombstone',
+      revision: tx.revision,
+      payload: { id: String(tx._id), deletedAt: tx.deletedAt?.toISOString(), revision: tx.revision },
+    });
+
     return sendSuccess(req, res, { id: String(tx._id), deleted: true, revision: tx.revision });
   });
 
@@ -467,6 +498,16 @@ export function createV1TransactionsRouter(): Router {
       action: 'restore',
       revision: tx.revision,
       source: 'web',
+    });
+
+    await recordSyncChange({
+      workspaceId: tx.workspaceId,
+      ownerId: req.userId,
+      entityType: 'transaction',
+      entityId: String(tx._id),
+      operation: 'upsert',
+      revision: tx.revision,
+      payload: serializeSyncTransaction(tx.toObject()),
     });
 
     return sendSuccess(req, res, serializeTx(tx.toObject()));

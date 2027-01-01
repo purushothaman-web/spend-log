@@ -88,6 +88,7 @@ export function createApp(options: AppFactoryOptions = {}): Express {
   app.use(cors(corsOptions));
   app.options('*', cors(corsOptions));
 
+  app.use('/api/v1/attachments', express.json({ limit: '4mb' }));
   app.use(express.json());
   app.use(cookieParser());
   app.use(helmet());

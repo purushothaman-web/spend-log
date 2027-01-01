@@ -13,6 +13,7 @@ import {
   AllocationTemplateModel,
   ChallengeModel,
 } from '../../models/v1/PlanningModels';
+import { recordSyncChange, serializeSyncBudget } from '../../services/syncEvents';
 
 export function createV1BudgetsRouter(): Router {
   const router = Router();
@@ -111,9 +112,20 @@ export function createV1BudgetsRouter(): Router {
           rolloverEnabled: parsed.data.rolloverEnabled,
           rolloverMinor: parsed.data.rolloverMinor,
         },
+        $inc: { revision: 1 },
       },
       { upsert: true, new: true }
     );
+
+    await recordSyncChange({
+      workspaceId: ws._id,
+      ownerId: req.userId,
+      entityType: 'budget',
+      entityId: String(budget._id),
+      operation: 'upsert',
+      revision: budget.revision ?? 1,
+      payload: serializeSyncBudget(budget.toObject()),
+    });
 
     return sendSuccess(req, res, { id: String(budget._id), limitMinor: budget.limitMinor }, 201);
   });

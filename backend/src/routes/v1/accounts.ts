@@ -13,6 +13,11 @@ import {
   LedgerTransactionModel,
 } from '../../models/v1';
 import { RevisionLogModel } from '../../models/v1/LedgerExtras';
+import {
+  recordSyncChange,
+  serializeSyncAccount,
+  serializeSyncTransaction,
+} from '../../services/syncEvents';
 
 const minorStr = z.string().regex(/^-?\d+$/, 'Must be integer minor units string');
 const positiveMinorStr = z.string().regex(/^\d+$/).refine((v) => BigInt(v) > 0n, 'Must be positive');
@@ -126,6 +131,16 @@ export function createV1AccountsRouter(): Router {
       source: 'web',
     });
 
+    await recordSyncChange({
+      workspaceId: ws._id,
+      ownerId: req.userId,
+      entityType: 'account',
+      entityId: String(acc._id),
+      operation: 'upsert',
+      revision: 1,
+      payload: serializeSyncAccount(acc.toObject()),
+    });
+
     return sendSuccess(
       req,
       res,
@@ -177,6 +192,16 @@ export function createV1AccountsRouter(): Router {
     }
     acc.revision += 1;
     await acc.save();
+
+    await recordSyncChange({
+      workspaceId: acc.workspaceId,
+      ownerId: req.userId,
+      entityType: 'account',
+      entityId: String(acc._id),
+      operation: 'upsert',
+      revision: acc.revision,
+      payload: serializeSyncAccount(acc.toObject()),
+    });
 
     const current = await computeAccountBalanceMinor(String(acc._id), acc.openingBalanceMinor);
     return sendSuccess(req, res, {
@@ -255,6 +280,16 @@ export function createV1AccountsRouter(): Router {
       afterSnapshot: { differenceMinor: diffMinor.toString(), reason: parsed.data.reason },
       source: 'web',
       reason: parsed.data.reason,
+    });
+
+    await recordSyncChange({
+      workspaceId: acc.workspaceId,
+      ownerId: req.userId,
+      entityType: 'transaction',
+      entityId: String(tx._id),
+      operation: 'upsert',
+      revision: 1,
+      payload: serializeSyncTransaction(tx.toObject()),
     });
 
     return sendSuccess(req, res, {

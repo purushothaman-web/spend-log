@@ -12,6 +12,7 @@ import {
 } from '../../middleware/v1Auth';
 import { WorkspaceModel } from '../../models/v1';
 import { GoalModel } from '../../models/v1/PlanningModels';
+import { recordSyncChange, serializeSyncGoal } from '../../services/syncEvents';
 
 export function createV1GoalsRouter(): Router {
   const router = Router();
@@ -77,6 +78,16 @@ export function createV1GoalsRouter(): Router {
       ...parsed.data,
       workspaceId: ws._id,
       ownerId: req.userId,
+      revision: 1,
+    });
+    await recordSyncChange({
+      workspaceId: ws._id,
+      ownerId: req.userId,
+      entityType: 'goal',
+      entityId: String(goal._id),
+      operation: 'upsert',
+      revision: 1,
+      payload: serializeSyncGoal(goal.toObject()),
     });
     return sendSuccess(req, res, { id: String(goal._id) }, 201);
   });
@@ -101,7 +112,18 @@ export function createV1GoalsRouter(): Router {
       occurredOn: parsed.data.occurredOn,
       note: parsed.data.note ?? '',
     });
+    goal.revision = (goal.revision ?? 1) + 1;
     await goal.save();
+
+    await recordSyncChange({
+      workspaceId: goal.workspaceId,
+      ownerId: req.userId,
+      entityType: 'goal',
+      entityId: String(goal._id),
+      operation: 'upsert',
+      revision: goal.revision,
+      payload: serializeSyncGoal(goal.toObject()),
+    });
 
     return sendSuccess(req, res, { id: String(goal._id), currentMinor: goal.currentMinor });
   });
