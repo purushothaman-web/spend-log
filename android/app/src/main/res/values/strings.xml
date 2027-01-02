@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SpendLog</string>
+    <string name="shortcut_quick_add">Quick Add</string>
+    <string name="shortcut_activity">Activity</string>
+    <string name="shortcut_plan">Plan</string>
+</resources>
